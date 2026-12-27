@@ -1,26 +1,93 @@
-# Repositorium ad Haskellem demonstrandum.
+# 📅 HsDie
 
-Repositorium quo fontes in Haskelle scripti collecti sunt.
+**Repositorium ad Haskellem demonstrandum.** Hic duo invenies:
 
-[![Build Status](https://travis-ci.org/fuszenecker/HaskellDemo.svg?branch=master)](https://travis-ci.org/fuszenecker/HaskellDemo)
+1. [`die`](#programma-die), programma parvum sed integrum, quod diem in codicellum brevem convertit et
+   codicellum in diem;
+2. [commentarios de classibus typorum](#classes-typorum), a `Semigroup` usque ad `Traversable`, cum exemplis
+   quae in GHCi ipse temptare potes.
+
+```console
+$ die 2020 4 10
+Codicellum: BQTFE
+
+$ die BQTFE
+Datum: 2020. 4. 10.
+```
+
+## Programma `die`
+
+| Iussum | Quid facit |
+| --- | --- |
+| `die` | diem hodiernum eiusque codicellum monstrat |
+| `die <annus> <mensis> <dies>` | diem in codicellum convertit |
+| `die <codicellus>` | codicellum in diem convertit |
+
+Litterae minusculae quoque accipiuntur, et signa quae litterae non sunt omittuntur: `bq-tFE` idem valet ac `BQTFE`.
+
+### Quomodo operatur
+
+Dies primum in numerum vertitur, tum numerus litteris A–Z (basi 26) scribitur:
+
+$$
+n = \bigl((annus - 1) \cdot 12 + (mensis - 1)\bigr) \cdot 31 + (dies - 1)
+$$
+
+| Dies | Codicellus |
+| --- | --- |
+| 1. 1. 1. | `A` |
+| 1. 1. 27. | `BA` |
+| 1978. 10. 27. | `BPWKB` |
+| 2020. 4. 10. | `BQTFE` |
+
+Omnis mensis 31 dies habere fingitur; itaque codicelli dierum ordinem servant, sed numerus dierum inter
+duos codicellos ex eis recte computari non potest. Programma non probat num dies in calendario vere sit.
+
+### Aedificatio
+
+Opus est [GHC et Cabal](https://www.haskell.org/ghcup/).
+
+```sh
+cabal build
+cabal run die -- 2020 4 10
+cabal test          # probationes
+cabal bench         # mensurae
+./create-package.sh # fasciculus .deb (armhf)
+```
+
+### Structura
+
+| Via | Quid continet |
+| --- | --- |
+| [`library/Die.hs`](library/Die.hs) | conversiones purae: `dateToString`, `stringToDate` |
+| [`executable/Main.hs`](executable/Main.hs) | programma ipsum |
+| [`test-suite/Main.hs`](test-suite/Main.hs) | probationes (Tasty et Hspec) |
+| [`benchmark/Main.hs`](benchmark/Main.hs) | exemplar mensurarum (Criterion) |
+| [`packaging/`](packaging) | fasciculus Debianus |
+| [`HaskellTypeClasses.gv`](HaskellTypeClasses.gv) | fons imaginis infra positae (Graphviz) |
+
+Bibliotheca errores per `Either String String` reddit, programma argumenta per `readMaybe` legit: ita
+nullus numerus male scriptus programma frangit.
+
+# Classes typorum
 
 ## Generalia
 
-```
+```haskell
 {-# LANGUAGE Haskell2010 #-}
 ```
 
-```
+```haskell
 GHCi> :set -XTypeApplications
 GHCi> :type fmap @Maybe
 fmap @Maybe :: (a -> b) -> Maybe a -> Maybe b
 ```
 
-![Basic type classes](HaskellTypeClasses.svg)
+![Classes typorum praecipuae](HaskellTypeClasses.svg)
 
 ## Semigroup atque Monoid
 
-```
+```haskell
 class Semigroup a where
   (<>) :: a -> a -> a
 
@@ -32,7 +99,7 @@ class Semigroup a => Monoid a where
 
 ### All et Any
 
-```
+```haskell
 newtype All = All {getAll :: Bool}
 instance Monoid All
 
@@ -42,7 +109,7 @@ instance Monoid Any
 
 Exampli gratia:
 
-```
+```haskell
 GHCi> Any True <> Any True <> Any False
 Any {getAny = True}
 
@@ -64,7 +131,7 @@ Any {getAny = True}
 
 Monoides monoidum:
 
-```
+```haskell
 GHCi> mconcat [Just $ Sum 10, Just $ Sum 20, Just $ Sum 30]
 Just (Sum {getSum = 60})
 
@@ -77,7 +144,7 @@ Just (Sum {getSum = 40})
 
 ## Functor
 
-```
+```haskell
 class Functor (f :: * -> *) where
   fmap :: (a -> b) -> f a -> f b
   (<$) :: a -> f b -> f a
@@ -85,7 +152,7 @@ class Functor (f :: * -> *) where
 
 Exampli gratia:
 
-```
+```haskell
 GHCi> fmap (*10) [1, 2, 3, 4, 5]
 [10,20,30,40,50]
 
@@ -101,7 +168,7 @@ Just 10
 
 Functiones quoque functores sunt:
 
-```
+```haskell
 GHCi> fmap (*2) (+10) 5
 30
 GHCi> (*2) . (+10) $ 5
@@ -112,7 +179,7 @@ fmap (*2) (+10) :: Num b => b -> b
 
 ### Functores functorum
 
-```
+```haskell
 GHCi> (fmap . fmap) (+3) $ Just [10]
 Just [13]
 ```
@@ -120,14 +187,14 @@ Just [13]
 Hic et `Just` et `[]` functores sunt, ergo `fmap` bis applicari licet.
 Typus `fmap . fmap` hic videri potest:
 
-```
+```haskell
 GHCi> :t (fmap . fmap)
 (fmap . fmap) :: (Functor f1, Functor f2) => (a -> b) -> f1 (f2 a) -> f1 (f2 b)
 ```
 
 ## Applicativus functor
 
-```
+```haskell
 class Functor f => Applicative (f :: * -> *) where
   pure :: a -> f a
   (<*>) :: f (a -> b) -> f a -> f b
@@ -138,7 +205,7 @@ class Functor f => Applicative (f :: * -> *) where
 
 Exampli gratia:
 
-```
+```haskell
 GHCi> :set -XTupleSections
 
 GHCi> [(*3), (*4), (*5)] <*> [1, 2, 3]
@@ -150,7 +217,7 @@ GHCi> [(,'a'), (,'b'), (,'c')] <*> [1, 2, 3]
 
 ### Constructor
 
-```
+```haskell
 GHCi> data MyData = MyData Int String deriving Show
 
 GHCi> MyData <$> Just 10 <*> Just "X"
@@ -165,7 +232,7 @@ Left "Error."
 
 ## Monad (latine: monas)
 
-```
+```haskell
 class Applicative m => Monad (m :: * -> *) where
   (>>=) :: m a -> (a -> m b) -> m b
   (>>) :: m a -> m b -> m b
@@ -175,7 +242,7 @@ class Applicative m => Monad (m :: * -> *) where
 
 ## Foldable
 
-```
+```haskell
 class Foldable (t :: * -> *) where
   fold :: Monoid m => t m -> m
   foldMap :: Monoid m => (a -> m) -> t a -> m
@@ -184,7 +251,7 @@ class Foldable (t :: * -> *) where
 
 Foldable Monoide utitur, i.e.:
 
-```
+```haskell
 GHCi> foldMap Product [1, 2, 3, 4]
 Product {getProduct = 24}
 
@@ -196,9 +263,9 @@ All {getAll = False}
 
 ## Traversable
 
-Saepe in circumiectum monadis utimur, nam monas (sic!) quoqoe applicativa est.
+Saepe in circumiectum monadis utimur, nam monas (sic!) quoque applicativa est.
 
-```
+```haskell
 class (Functor t, Foldable t) => Traversable (t :: * -> *) where
   traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
   sequenceA :: Applicative f => t (f a) -> f (t a)
@@ -206,7 +273,7 @@ class (Functor t, Foldable t) => Traversable (t :: * -> *) where
   sequence :: Monad m => t (m a) -> m (t a)
 ```
 
-```
+```haskell
 GHCi> fmap Just [1, 2, 3]
 [Just 1,Just 2,Just 3]
 
@@ -219,3 +286,7 @@ Salve
 munde
 ["Salve","munde"]
 ```
+
+## Licentia
+
+[MIT](LICENSE.md)
