@@ -1,4 +1,4 @@
-# 📅 HsDie
+# 📅 HaskellDemo
 
 **Repositorium ad Haskellem demonstrandum.** Hic duo invenies:
 
