@@ -2,8 +2,8 @@ cabal-version: 1.12
 
 name:           die
 version:        1.1.3
-homepage:       https://github.com/fuszenecker/die#readme
-bug-reports:    https://github.com/fuszenecker/die/issues
+homepage:       https://github.com/fuszenecker/HsDie#readme
+bug-reports:    https://github.com/fuszenecker/HsDie/issues
 author:         Róbert Fuszenecker
 maintainer:     Róbert Fuszenecker
 license:        MIT
@@ -15,7 +15,7 @@ extra-source-files:
 
 source-repository head
   type: git
-  location: https://github.com/fuszenecker/die
+  location: https://github.com/fuszenecker/HsDie
 
 library
   exposed-modules:
